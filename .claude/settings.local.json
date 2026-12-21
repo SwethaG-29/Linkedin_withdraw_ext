@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/icypeas/linkedin-cleaner/main/src/elementsMap.js\")",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/icypeas/linkedin-cleaner/main/src/content.js\")",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/SabujXi/LinkedIn-Bulk-Invitation-Withdraw-Script/main/script.js\")",
+      "Bash(curl -sL \"https://api.github.com/repos/SabujXi/LinkedIn-Bulk-Invitation-Withdraw-Script/contents/\")",
+      "Bash(curl -sL \"https://api.github.com/repos/shaghil65/LinkedIn-Withdraw-Sent-Invitations/contents/\")",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/shaghil65/linkedin-withdraw-sent-invitations/master/script.js\")",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/SabujXi/LinkedIn-Bulk-Invitation-Withdraw-Script/master/linkedin-bulk-invitation-withdraw-script.js\")",
+      "Bash(curl -sL \"https://gist.githubusercontent.com/c51cf181684063351bf4c2357c41728c/raw\")",
+      "Bash(node --check /Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/content.js)",
+      "Bash(python3 -c \"import json; json.load\\(open\\('/Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/manifest.json'\\)\\); print\\('manifest.json valid'\\)\")",
+      "WebFetch(domain:mcpmarket.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:developer.chrome.com)",
+      "WebFetch(domain:github.com)",
+      "Bash(mkdir -p /Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/.claude/skills/frontend-design)",
+      "Bash(curl -fsSL \"https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md\" -o /Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/.claude/skills/frontend-design/SKILL.md)",
+      "Bash(mkdir -p /Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/.claude/skills/dev-browser)",
+      "Bash(curl -fsSL \"https://raw.githubusercontent.com/sawyerhood/dev-browser/main/skills/dev-browser/SKILL.md\" -o /Users/swethag/Desktop/Data_Science_Love_Projects/linkedin_ext/.claude/skills/dev-browser/SKILL.md)",
+      "Bash(curl -fsSL \"https://api.github.com/repos/GoogleChrome/modern-web-guidance/contents/skills\")",
+      "Bash(python3 -c \"import json,sys; [print\\(i['type'], i['path']\\) for i in json.load\\(sys.stdin\\)]\")",
+      "Bash(curl -fsSL \"https://api.github.com/repos/GoogleChrome/modern-web-guidance-src/contents/skills\")",
+      "Bash(curl -fsSL \"https://api.github.com/repos/GoogleChrome/modern-web-guidance/git/trees/main?recursive=1\")",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -)",
+      "mcp__chrome-devtools__list_pages",
+      "mcp__chrome-devtools__new_page",
+      "mcp__chrome-devtools__evaluate_script",
+      "mcp__chrome-devtools__close_page",
+      "mcp__chrome-devtools__navigate_page"
+    ]
+  }
+}
