@@ -2,7 +2,6 @@
   if (window.__sentCleanLoaded) return;
   window.__sentCleanLoaded = true;
 
-  const DELAY_MS = 1500;
   const SENT_PATH_PREFIX = '/mynetwork/invitation-manager/sent';
   const WITHDRAW_SEL =
     'main a[aria-label*="withdraw" i], main button[aria-label*="withdraw" i], main [role="button"][aria-label*="withdraw" i]';
@@ -20,6 +19,52 @@
     /(\d+|an?)\s*(months?|mos?|weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s|years?|yrs?|y)\b/i;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function gaussianRandom() {
+    let u = 0;
+    let v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function humanDelay(mean, stdDev, min, max, outlierChance = 0, outlierMax = max) {
+    let ms = mean + gaussianRandom() * stdDev;
+    if (outlierChance > 0 && Math.random() < outlierChance) {
+      ms += Math.abs(gaussianRandom()) * stdDev * 2.5;
+      return Math.round(Math.min(outlierMax, Math.max(min, ms)));
+    }
+    return Math.round(Math.min(max, Math.max(min, ms)));
+  }
+
+  async function humanClick(el) {
+    const rect = el.getBoundingClientRect();
+    const padX = Math.min(4, rect.width / 4);
+    const padY = Math.min(4, rect.height / 4);
+    const x = Math.min(
+      rect.right - padX,
+      Math.max(rect.left + padX, rect.left + rect.width / 2 + gaussianRandom() * (rect.width * 0.15))
+    );
+    const y = Math.min(
+      rect.bottom - padY,
+      Math.max(rect.top + padY, rect.top + rect.height / 2 + gaussianRandom() * (rect.height * 0.15))
+    );
+    const opts = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0 };
+
+    el.dispatchEvent(new PointerEvent('pointerover', opts));
+    el.dispatchEvent(new MouseEvent('mouseover', opts));
+    el.dispatchEvent(new PointerEvent('pointermove', opts));
+    el.dispatchEvent(new MouseEvent('mousemove', opts));
+    await sleep(humanDelay(80, 25, 40, 160));
+
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...opts, buttons: 1 }));
+    el.dispatchEvent(new MouseEvent('mousedown', { ...opts, buttons: 1 }));
+    await sleep(humanDelay(85, 25, 45, 160));
+
+    el.dispatchEvent(new PointerEvent('pointerup', opts));
+    el.dispatchEvent(new MouseEvent('mouseup', opts));
+    el.click();
+  }
 
   const runState = {
     running: false,
@@ -286,7 +331,7 @@
         while (stale < 3) {
           if (runState.scanCancelRequested || runState.running || !isSentPage()) return;
           scrollToEnd();
-          const ok = await interruptibleScanSleep(1200);
+          const ok = await interruptibleScanSleep(humanDelay(1800, 380, 1200, 2900, 0.1, 3800));
           if (!ok) return;
 
           const count = getWithdrawButtons().length;
@@ -353,7 +398,7 @@
     while (stale < 3) {
       if (runState.cancelRequested || !isSentPage()) return;
       scrollToEnd();
-      const ok = await interruptibleSleep(1500);
+      const ok = await interruptibleSleep(humanDelay(1800, 380, 1200, 2900, 0.1, 3800));
       if (!ok) return;
 
       const count = getWithdrawButtons().length;
@@ -384,12 +429,15 @@
 
   async function confirmDialog() {
     for (let i = 0; i < 30; i++) {
+      if (runState.cancelRequested || !isSentPage()) return false;
       const btn = [...document.querySelectorAll(DIALOG_BTN_SEL)].find(
         (b) => b.textContent.trim() === 'Withdraw'
       );
       if (btn) {
         const dialog = btn.closest('dialog, [role="dialog"], [role="alertdialog"]');
-        btn.click();
+        const ok = await interruptibleSleep(humanDelay(950, 280, 500, 1900, 0.1, 2600));
+        if (!ok || !btn.isConnected) return false;
+        await humanClick(btn);
         for (let j = 0; j < 30; j++) {
           if (!dialog || !dialog.isConnected || (dialog.tagName === 'DIALOG' && !dialog.open)) {
             break;
@@ -478,8 +526,21 @@
           continue;
         }
 
-        item.btn.scrollIntoView({ block: 'center' });
-        item.btn.click();
+        item.btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const settleOk = await interruptibleSleep(humanDelay(450, 140, 250, 900));
+        if (!settleOk) {
+          runState.phase = 'cancelled';
+          runState.statusLabel = 'Cancelled by user';
+          return;
+        }
+        if (!item.btn.isConnected) {
+          runState.skippedCount++;
+          runState.processedCount++;
+          prependLog({ name: item.name, age: item.ageText, status: 'Skipped' });
+          broadcastUpdate();
+          continue;
+        }
+        await humanClick(item.btn);
 
         const confirmed = await confirmDialog();
         runState.processedCount++;
@@ -493,7 +554,7 @@
         broadcastUpdate();
 
         if (idx < queue.length - 1) {
-          const ok = await interruptibleSleep(DELAY_MS);
+          const ok = await interruptibleSleep(humanDelay(4200, 1100, 2200, 7500, 0.12, 12000));
           if (!ok) {
             runState.phase = 'cancelled';
             runState.statusLabel = 'Cancelled by user';
