@@ -101,6 +101,15 @@
           <span>Start withdrawing</span>
         </button>
 
+        <div id="confirm-panel" class="sc-confirm-box" hidden role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-note">
+          <p id="confirm-title" class="sc-confirm-title">Withdraw matching invitations?</p>
+          <p id="confirm-note" class="sc-confirm-note">This cannot be undone. LinkedIn blocks re-inviting withdrawn contacts for 3 weeks.</p>
+          <div class="sc-confirm-actions">
+            <button id="confirm-back-btn" type="button" class="sc-btn sc-btn-secondary">Back</button>
+            <button id="confirm-go-btn" type="button" class="sc-btn sc-btn-destructive">Yes, withdraw</button>
+          </div>
+        </div>
+
         <button id="cancel-btn" type="button" class="sc-btn sc-btn-destructive" hidden>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/>
@@ -132,6 +141,11 @@
         </ul>
       </section>
     </main>
+
+    <footer class="sc-footer">
+      <span class="sc-footer-label">Lifetime withdrawn</span>
+      <span id="lifetime-counter" class="sc-badge sc-badge-numeric" role="status">0</span>
+    </footer>
   </div>
 
   <script src="popup.js"></script>

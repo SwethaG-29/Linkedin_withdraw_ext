@@ -126,6 +126,10 @@ body {
   background: var(--outline);
 }
 
+.sc-dot-error {
+  background: var(--error);
+}
+
 .sc-subtitle {
   font-size: 11px;
   line-height: 14px;
@@ -366,6 +370,37 @@ body {
   gap: var(--gutter-sm);
 }
 
+.sc-confirm-box {
+  background: var(--tertiary-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  padding: var(--gutter-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter-sm);
+}
+
+.sc-confirm-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--on-tertiary-container);
+}
+
+.sc-confirm-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-tertiary-container);
+}
+
+.sc-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gutter-sm);
+}
+
 .sc-btn {
   width: 100%;
   display: inline-flex;
@@ -515,5 +550,22 @@ body {
   text-align: center;
   font-size: 12px;
   line-height: 17px;
+  color: var(--on-surface-variant);
+}
+
+.sc-footer {
+  background: var(--surface-lowest);
+  border-top: 1px solid var(--outline-variant);
+  padding: var(--gutter-sm) var(--gutter-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-sm);
+}
+
+.sc-footer-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
   color: var(--on-surface-variant);
 }

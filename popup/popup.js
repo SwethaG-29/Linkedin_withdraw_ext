@@ -7,6 +7,7 @@
   };
 
   const SENT_URL = 'https://www.linkedin.com/mynetwork/invitation-manager/sent/';
+  const LIFETIME_STORAGE_KEY = 'sentCleanLifetimeWithdrawn';
 
   const els = {
     statusDot: document.getElementById('status-dot'),
@@ -21,6 +22,10 @@
     customInput: document.getElementById('custom-days-input'),
     maxLimitInput: document.getElementById('max-limit-input'),
     startBtn: document.getElementById('start-btn'),
+    confirmPanel: document.getElementById('confirm-panel'),
+    confirmTitle: document.getElementById('confirm-title'),
+    confirmBackBtn: document.getElementById('confirm-back-btn'),
+    confirmGoBtn: document.getElementById('confirm-go-btn'),
     cancelBtn: document.getElementById('cancel-btn'),
     statusLabel: document.getElementById('run-status-label'),
     progressCounter: document.getElementById('progress-counter'),
@@ -28,10 +33,13 @@
     progressBar: document.getElementById('progress-bar'),
     skippedCounter: document.getElementById('skipped-counter'),
     logList: document.getElementById('withdrawn-log-list'),
+    lifetimeCounter: document.getElementById('lifetime-counter'),
   };
 
   let activeTabId = null;
   let onSentPage = false;
+  let awaitingConfirm = false;
+  let lastState = null;
 
   function isSentUrl(url) {
     if (!url) return false;
@@ -76,6 +84,23 @@
       return { ...DEFAULT_RULES, ...(stored.sentCleanRules || {}) };
     } catch {
       return { ...DEFAULT_RULES };
+    }
+  }
+
+  function normalizeCount(val) {
+    return Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  }
+
+  function renderLifetimeCount(count) {
+    els.lifetimeCounter.textContent = normalizeCount(count).toLocaleString();
+  }
+
+  async function loadLifetimeCount() {
+    try {
+      const stored = await chrome.storage.local.get(LIFETIME_STORAGE_KEY);
+      return normalizeCount(stored?.[LIFETIME_STORAGE_KEY]);
+    } catch {
+      return 0;
     }
   }
 
@@ -134,8 +159,37 @@
     els.maxLimitInput.disabled = disabled;
   }
 
+  function updateConfirmCopy() {
+    const rules = readRulesFromInputs();
+    const matching = Number.isFinite(lastState?.matchingCount) ? lastState.matchingCount : 0;
+    const totalMatched = Number.isFinite(lastState?.totalMatchedCount)
+      ? lastState.totalMatchedCount
+      : matching;
+
+    if (lastState?.scanning) {
+      els.confirmTitle.textContent = `Withdraw up to ${rules.maxLimit} matching invitations? (Still scanning…)`;
+    } else if (matching > 0 && totalMatched > matching) {
+      els.confirmTitle.textContent = `Withdraw ${matching} of ${totalMatched} matching invitations?`;
+    } else if (matching > 0) {
+      els.confirmTitle.textContent = `Withdraw ${matching} matching invitation${matching === 1 ? '' : 's'}?`;
+    } else {
+      els.confirmTitle.textContent = `Scan and withdraw up to ${rules.maxLimit} matching invitations?`;
+    }
+  }
+
+  function setConfirmVisible(show) {
+    awaitingConfirm = show;
+    els.confirmPanel.hidden = !show;
+    els.startBtn.hidden = show || Boolean(lastState?.running);
+    if (show) {
+      updateConfirmCopy();
+      els.confirmBackBtn.focus();
+    }
+  }
+
   function renderOffSentPage() {
     onSentPage = false;
+    setConfirmVisible(false);
     els.offBanner.hidden = false;
     els.statusDot.className = 'sc-dot sc-dot-idle';
     els.statusDot.setAttribute('aria-label', 'Waiting for Sent invitations page');
@@ -155,9 +209,11 @@
 
   function renderState(state) {
     if (!state) return;
+    lastState = state;
 
     const running = Boolean(state.running);
     const scanning = Boolean(state.scanning) && !running;
+    const halted = !running && state.phase === 'halted';
     const matching = Number.isFinite(state.matchingCount) ? state.matchingCount : 0;
     const target = Number.isFinite(state.targetCount) ? state.targetCount : matching;
     const withdrawn = Number.isFinite(state.withdrawnCount) ? state.withdrawnCount : 0;
@@ -171,6 +227,8 @@
     els.previewText.textContent = `${matching} matching`;
 
     if (running) {
+      awaitingConfirm = false;
+      els.confirmPanel.hidden = true;
       els.statusDot.className = 'sc-dot sc-dot-running';
       els.statusDot.setAttribute('aria-label', 'Withdrawal running locally');
       setInputsDisabled(true);
@@ -181,24 +239,39 @@
       els.statusDot.className = 'sc-dot sc-dot-running';
       els.statusDot.setAttribute('aria-label', 'Scanning Sent invitations');
       setInputsDisabled(false);
-      els.startBtn.hidden = false;
+      els.startBtn.hidden = awaitingConfirm;
       els.startBtn.disabled = false;
+      els.confirmPanel.hidden = !awaitingConfirm;
       els.cancelBtn.hidden = true;
       els.cancelBtn.disabled = false;
+      if (awaitingConfirm) updateConfirmCopy();
+    } else if (halted) {
+      els.statusDot.className = 'sc-dot sc-dot-error';
+      els.statusDot.setAttribute('aria-label', 'Withdrawal paused due to errors');
+      setInputsDisabled(false);
+      els.startBtn.hidden = awaitingConfirm;
+      els.startBtn.disabled = false;
+      els.confirmPanel.hidden = !awaitingConfirm;
+      els.cancelBtn.hidden = true;
+      els.cancelBtn.disabled = false;
+      if (awaitingConfirm) updateConfirmCopy();
     } else {
       els.statusDot.className = 'sc-dot sc-dot-active';
       els.statusDot.setAttribute('aria-label', 'Local browser active');
       setInputsDisabled(false);
-      els.startBtn.hidden = false;
+      els.startBtn.hidden = awaitingConfirm;
       els.startBtn.disabled = false;
+      els.confirmPanel.hidden = !awaitingConfirm;
       els.cancelBtn.hidden = true;
       els.cancelBtn.disabled = false;
+      if (awaitingConfirm) updateConfirmCopy();
     }
 
     els.statusLabel.textContent = state.statusLabel || 'Ready on Sent page';
-    const denominator = running || state.phase === 'done' || state.phase === 'cancelled'
-      ? target
-      : matching;
+    const denominator =
+      running || state.phase === 'done' || state.phase === 'cancelled' || state.phase === 'halted'
+        ? target
+        : matching;
     els.progressCounter.textContent = `${withdrawn} / ${denominator} withdrawn`;
     els.skippedCounter.textContent = `${skipped} skipped`;
 
@@ -210,6 +283,10 @@
     }
     els.progressBar.style.width = `${pct}%`;
     els.progressTrack.setAttribute('aria-valuenow', String(pct));
+
+    if (Number.isFinite(state.lifetimeWithdrawn) && state.lifetimeWithdrawn >= 0) {
+      renderLifetimeCount(state.lifetimeWithdrawn);
+    }
 
     renderLog(state.log || []);
   }
@@ -248,6 +325,7 @@
   }
 
   async function handleRuleChange() {
+    setConfirmVisible(false);
     els.customWrapper.hidden = els.ageSelect.value !== 'custom';
     const rules = readRulesFromInputs();
     await saveRules(rules);
@@ -260,9 +338,17 @@
     renderState(message.state);
   });
 
+  if (chrome.storage?.onChanged?.addListener) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local' || !(LIFETIME_STORAGE_KEY in changes)) return;
+      renderLifetimeCount(changes[LIFETIME_STORAGE_KEY].newValue);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
-    const saved = await loadSavedRules();
+    const [saved, lifetimeCount] = await Promise.all([loadSavedRules(), loadLifetimeCount()]);
     applyRulesToInputs(saved);
+    renderLifetimeCount(lifetimeCount);
 
     els.closeBtn.addEventListener('click', () => window.close());
     els.sortSelect.addEventListener('change', handleRuleChange);
@@ -281,6 +367,20 @@
 
     els.startBtn.addEventListener('click', async () => {
       if (!activeTabId || !onSentPage) return;
+      const rules = readRulesFromInputs();
+      applyRulesToInputs(rules);
+      await saveRules(rules);
+      setConfirmVisible(true);
+    });
+
+    els.confirmBackBtn.addEventListener('click', () => {
+      setConfirmVisible(false);
+      els.startBtn.focus();
+    });
+
+    els.confirmGoBtn.addEventListener('click', async () => {
+      if (!activeTabId || !onSentPage) return;
+      setConfirmVisible(false);
       const rules = readRulesFromInputs();
       applyRulesToInputs(rules);
       await saveRules(rules);
