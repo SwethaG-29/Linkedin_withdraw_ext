@@ -191,8 +191,10 @@
     onSentPage = false;
     setConfirmVisible(false);
     els.offBanner.hidden = false;
-    els.statusDot.className = 'sc-dot sc-dot-idle';
-    els.statusDot.setAttribute('aria-label', 'Waiting for Sent invitations page');
+    if (els.statusDot) {
+      els.statusDot.className = 'sc-dot sc-dot-idle';
+      els.statusDot.setAttribute('aria-label', 'Waiting for Sent invitations page');
+    }
     els.previewBadge.className = 'sc-badge sc-badge-numeric sc-badge-muted';
     els.previewText.textContent = 'Off Sent page';
     els.statusLabel.textContent = 'Open LinkedIn Sent page';
@@ -229,15 +231,19 @@
     if (running) {
       awaitingConfirm = false;
       els.confirmPanel.hidden = true;
-      els.statusDot.className = 'sc-dot sc-dot-running';
-      els.statusDot.setAttribute('aria-label', 'Withdrawal running locally');
+      if (els.statusDot) {
+        els.statusDot.className = 'sc-dot sc-dot-running';
+        els.statusDot.setAttribute('aria-label', 'Withdrawal running locally');
+      }
       setInputsDisabled(true);
       els.startBtn.hidden = true;
       els.cancelBtn.hidden = false;
       els.cancelBtn.disabled = state.phase === 'cancelling';
     } else if (scanning) {
-      els.statusDot.className = 'sc-dot sc-dot-running';
-      els.statusDot.setAttribute('aria-label', 'Scanning Sent invitations');
+      if (els.statusDot) {
+        els.statusDot.className = 'sc-dot sc-dot-running';
+        els.statusDot.setAttribute('aria-label', 'Scanning Sent invitations');
+      }
       setInputsDisabled(false);
       els.startBtn.hidden = awaitingConfirm;
       els.startBtn.disabled = false;
@@ -246,8 +252,10 @@
       els.cancelBtn.disabled = false;
       if (awaitingConfirm) updateConfirmCopy();
     } else if (halted) {
-      els.statusDot.className = 'sc-dot sc-dot-error';
-      els.statusDot.setAttribute('aria-label', 'Withdrawal paused due to errors');
+      if (els.statusDot) {
+        els.statusDot.className = 'sc-dot sc-dot-error';
+        els.statusDot.setAttribute('aria-label', 'Withdrawal paused due to errors');
+      }
       setInputsDisabled(false);
       els.startBtn.hidden = awaitingConfirm;
       els.startBtn.disabled = false;
@@ -256,8 +264,10 @@
       els.cancelBtn.disabled = false;
       if (awaitingConfirm) updateConfirmCopy();
     } else {
-      els.statusDot.className = 'sc-dot sc-dot-active';
-      els.statusDot.setAttribute('aria-label', 'Local browser active');
+      if (els.statusDot) {
+        els.statusDot.className = 'sc-dot sc-dot-active';
+        els.statusDot.setAttribute('aria-label', 'Local browser active');
+      }
       setInputsDisabled(false);
       els.startBtn.hidden = awaitingConfirm;
       els.startBtn.disabled = false;
